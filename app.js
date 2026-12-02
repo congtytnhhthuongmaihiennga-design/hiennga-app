@@ -353,6 +353,15 @@
   }
   function theoHash() {
     var h = docHash();
+    if (S.khoaXem === undefined) {
+      var ma0 = h.xem || (!h.n && !h.h && !h.v ? h.sp || '' : '');
+      S.khoaXem = !S.sess && ma0 ? { xem: ma0, ch: h.ch || '', dt: h.dt || '' } : null;
+    }
+    if (S.khoaXem) {
+      h = S.khoaXem;
+      var dung = '#xem=' + encodeURIComponent(h.xem) + (h.ch ? '&ch=' + encodeURIComponent(h.ch) : '') + (h.dt ? '&dt=' + encodeURIComponent(h.dt) : '');
+      if (location.hash !== dung) history.replaceState(null, '', location.pathname + location.search + dung);
+    }
     // Quét QR trên tem -> "#xem=MÃ": trang xem mẫu riêng (không giá đại lý, không thanh điều hướng).
     S.xem = h.xem || ''; S.xemCH = h.ch || ''; S.xemDT = h.dt || '';
     document.body.classList.toggle('che-xem', !!S.xem);
@@ -687,11 +696,17 @@
     if (isNaN(d)) return '';
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' ' + ngay(iso).slice(0, 5);
   }
+  // Link gửi khách: trang chỉ xem 1 sản phẩm, liên hệ = người gửi (nhân viên: SĐT của mình; đại lý: cửa hàng của đại lý).
+  function linkGuiKhach(ma) {
+    var c = cfgAnh(), so1 = String(c.sdtCH || '').split('/')[0].replace(/[^\d]/g, '');
+    return location.origin + location.pathname + '#xem=' + encodeURIComponent(ma) + (c.tenCH ? '&ch=' + encodeURIComponent(c.tenCH) : '') + (so1 ? '&dt=' + so1 : '');
+  }
   function baoGia(p) {
     // Báo giá gửi khách: chỉ giá niêm yết, không lộ giá đại lý.
-    return [p._ten + ' (mã ' + p.ma + ')', p.hang ? 'Hãng: ' + p.hang : '', p._kc ? 'Quy cách: ' + p._kc : '',
-      'Giá niêm yết: ' + tien(p.ny) + (p.ny > 0 && p.dvt ? '/' + p.dvt : ''), location.origin + location.pathname + '#sp=' + encodeURIComponent(p.ma),
-      (CFG.TEN_DAY_DU || '') + (sdt() ? ' · ' + sdtDep() : '')].filter(String).join('\n');
+    var c = cfgAnh();
+    return [p._ten + ' (mã ' + p.ma + ')', p.hang ? 'Hãng: ' + tenHang(p.hang) : '', p._kc ? 'Quy cách: ' + p._kc : '',
+      'Giá niêm yết: ' + (p.ny > 0 ? tien(p.ny) + (p.dvt ? '/' + p.dvt : '') : 'liên hệ'), 'Xem hình ảnh: ' + linkGuiKhach(p.ma),
+      [c.tenCH, c.sdtCH].filter(String).join(' · ')].filter(String).join('\n');
   }
   function chep(txt, xong) {
     var ok = function () { if (xong) xong(); };
@@ -1338,14 +1353,17 @@
     var anh = anhCua(p.ma), idx = Math.min(S.anhIdx || 0, Math.max(anh.length - 1, 0)), lg = p.hang ? logoHang(p.hang) : '';
     var tt = [['Hãng', p.hang ? tenHang(p.hang) : ''], ['Mã sản phẩm', p.ma], ['Kích cỡ / Quy cách', p._kc], ['Loại', p.loai], ['Đóng gói', p.dg], ['Trọng lượng', kgChu(p)], ['Màu', p.mau], ['Công năng', p.congNang],
       ['Tính năng', p.tinhNang], ['Hoa văn', p.hoaVan], ['Men / bề mặt', p.men], ['Dung tích', p.dungTich]].filter(function (r) { return r[1]; });
-    var dt = String(S.xemDT || '').replace(/[^\d+]/g, '');
+    var dt = String(S.xemDT || '').replace(/[^\d+]/g, '') || (S.xemCH ? '' : String(CFG.LIEN_HE_SDT || '').replace(/[^\d+]/g, ''));
+    var chX = S.xemCH || (dt ? CFG.TEN_DAY_DU || CFG.LIEN_HE_TEN || '' : '');
     var html = '<div class="xem">' +
       '<div class="anh-o xem-anh' + (anh.length ? '' : ' chua-anh') + '">' + (anh.length ? '<img class="anh" alt="" src="' + esc(coAnh(anh[idx], 1400)) + '" data-icon="' + iconNhom(p) + '">' : ic(iconNhom(p))) +
       (anh.length > 1 ? '<button type="button" class="anh-nav trai" data-anh="-1" aria-label="Ảnh trước">' + ic('chevL') + '</button><button type="button" class="anh-nav phai" data-anh="1" aria-label="Ảnh sau">' + ic('chevR') + '</button><span class="anh-so">' + (idx + 1) + '/' + anh.length + '</span>' : '') + '</div>' +
       '<div class="xem-than">' + nutVideo(p) + (lg ? '<img class="xem-logo" src="' + esc(lg) + '" alt="">' : '') +
       '<h1 class="ct-ten">' + esc(p._ten) + '</h1><div class="ct-tags">' + nhanCap(p) + (p._kc ? '<span class="tag">' + esc(p._kc) + '</span>' : '') + '</div>' +
+      '<div class="box xem-gia"><div class="gia-chinh"><span>Giá bán lẻ</span><span>' + (p.ny > 0 ? '<span class="gia">' + tien(p.ny) + '</span>' + (p.dvt ? '<span class="dvt"> /' + esc(p.dvt) + '</span>' : '') : '<span class="gia-lh">Liên hệ báo giá</span>') + '</span></div>' +
+        (p.m2Vien && p.nyV > 0 ? '<div class="gia-vien"><span>Giá theo viên</span><span>' + (p.nyVTu ? '≈ ' : '') + tien(p.nyV) + '<span class="dvt"> /viên</span></span></div>' : '') + '</div>' +
       (tt.length ? '<div class="box" style="margin-top:14px"><table class="tt">' + tt.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table></div>' : '') +
-      (S.xemCH || dt ? '<div class="xem-lh"><div><small>Liên hệ mua hàng</small><b>' + esc(S.xemCH || '') + '</b>' + (dt ? '<span>' + esc(dt) + '</span>' : '') + '</div>' +
+      (chX || dt ? '<div class="xem-lh"><div><small>Liên hệ mua hàng</small><b>' + esc(chX) + '</b>' + (dt ? '<span>' + esc(dt) + '</span>' : '') + '</div>' +
         (dt ? '<a class="lh-btn lh-zalo" href="https://zalo.me/' + dt + '" target="_blank" rel="noopener">' + ic('chat', 'ic-sm') + 'Zalo</a><a class="lh-btn lh-goi" href="tel:' + dt + '">' + ic('phone', 'ic-sm') + 'Gọi</a>' : '') + '</div>' : '') +
       '</div></div>';
     $('main').innerHTML = html;
