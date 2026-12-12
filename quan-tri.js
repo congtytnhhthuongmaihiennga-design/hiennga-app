@@ -532,7 +532,7 @@
       S.nv.map(function (u) {
         var ad = u.role === 'admin';
         return '<tr><td><b>' + esc(u.ten || u.username) + '</b><br><small>' + esc(u.username) + ' · ' + (ad ? 'Quản trị' : 'Nhân viên') + (u.khoa ? ' · <span class="qt-thieu">đã khóa</span>' : '') + '</small></td>' +
-          ma.map(function (k) { return '<td class="qt-o-quyen">' + (ad ? '✔' : '<label><input type="checkbox" data-nv-q="' + esc(u.username) + '" value="' + k + '"' + (u.quyen.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + esc(TEN_QUYEN[k]) + '</span></label>') + '</td>'; }).join('') +
+          ma.map(function (k) { return '<td class="qt-o-quyen">' + (ad ? '✔<span> ' + esc(TEN_QUYEN[k]) + '</span>' : '<label><input type="checkbox" data-nv-q="' + esc(u.username) + '" value="' + k + '"' + (u.quyen.indexOf(k) >= 0 ? ' checked' : '') + '><span>' + esc(TEN_QUYEN[k]) + '</span></label>') + '</td>'; }).join('') +
           '<td>' + (ad ? '<small class="mo">Toàn quyền</small>' : '<input class="qt-gmail" type="email" data-nv-mail="' + esc(u.username) + '" value="' + esc(u.gmail || '') + '" placeholder="Gmail (để nhập tồn)"><button type="button" class="btn btn-chinh btn-nho" data-nv-luu="' + esc(u.username) + '">Lưu</button>') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }

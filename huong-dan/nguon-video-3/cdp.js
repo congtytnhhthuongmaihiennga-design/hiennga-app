@@ -51,7 +51,7 @@ async function trangMoi(cong) {
     async chup(file, vung) {
       const cuon = (await gui('Runtime.evaluate', { expression: '[scrollX, scrollY]', returnByValue: true })).result.value; // vùng chụp tính theo cả trang -> cộng vị trí cuộn
       const c = Object.assign({ x: 0, y: 0, width: P.w, height: P.h, scale: 1 }, vung || {}); c.x += cuon[0]; c.y += cuon[1];
-      const r = await gui('Page.captureScreenshot', { format: 'png', clip: c });
+      const r = await gui('Page.captureScreenshot', /\.webp$/.test(file) ? { format: 'webp', quality: 84, clip: c } : { format: 'png', clip: c });
       fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
     },
     async dong() { try { ws.close(); } catch (e) { } }

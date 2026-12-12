@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hướng dẫn sử dụng – Hiển Nga</title>
+<meta name="description" content="Hướng dẫn bằng hình các tính năng của app bảng giá Hiển Nga">
+<link rel="icon" href="../img/logo-mark.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F3F5F9;--the:#fff;--chu:#141824;--mo:#5F6776;--vien:#E3E7EE;--xanh:#1E3FA8;--nhat:#EAF0FC;--do:#D7261E;--vang:#FFF4DE;--vangchu:#7A4A00}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1117;--the:#181C24;--chu:#EEF1F6;--mo:#A0A8B6;--vien:#2B313D;--xanh:#8FA6F5;--nhat:#1C2846;--vang:#3A2D10;--vangchu:#F2C879}}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--chu);font:15px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+a{color:var(--xanh);text-decoration:none}
+header{background:#1E3FA8;color:#fff;border-bottom:4px solid #D7261E;padding:14px 16px}
+.dau{max-width:1100px;margin:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dau img{width:44px;height:44px;border-radius:10px;background:#fff;object-fit:contain}
+.dau h1{font-size:19px;line-height:1.25}.dau p{font-size:13px;opacity:.85}
+.dau a{margin-left:auto;color:#fff;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13px}
+main{max-width:1100px;margin:auto;padding:16px}
+#tim{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1.5px solid var(--vien);border-radius:12px;background:var(--the);color:var(--chu)}
+nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0 24px}
+nav div{background:var(--the);border:1px solid var(--vien);border-radius:14px;padding:12px 14px}
+nav b{display:block;font-size:13px;color:var(--mo);margin-bottom:4px}
+nav a{display:block;padding:6px 0;line-height:1.35}
+h2{font-size:18px;margin:26px 0 10px;padding-left:10px;border-left:4px solid var(--do)}
+section{background:var(--the);border:1px solid var(--vien);border-radius:16px;padding:16px;margin-bottom:16px;scroll-margin-top:12px}
+section:target{border-color:var(--xanh);box-shadow:0 0 0 2px var(--xanh)}
+h3{font-size:17px;line-height:1.3;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.chep{flex-shrink:0;font:inherit;font-size:12px;font-weight:600;color:var(--xanh);background:var(--nhat);border:none;border-radius:999px;padding:5px 11px;cursor:pointer}
+.tt{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mo);font-size:13px;margin:6px 0 12px}
+ol{list-style:none;margin:0 0 12px}
+ol li{display:flex;gap:10px;padding:4px 0}
+ol li i{flex-shrink:0;font-style:normal;font-size:13px;font-weight:700;width:24px;height:24px;border-radius:12px;background:var(--do);color:#fff;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.ly{background:var(--vang);color:var(--vangchu);border-radius:10px;padding:9px 12px;font-size:13.5px;margin-bottom:12px}
+.hinh{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+figure{flex:1 1 260px;max-width:300px;margin:0}
+.pc figure{flex-basis:420px;max-width:100%}
+figure button{display:block;width:100%;border:1px solid var(--vien);border-radius:12px;overflow:hidden;background:#fff;cursor:zoom-in;padding:0}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:12.5px;color:var(--mo);text-align:center;padding-top:5px}
+#to{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.92);overflow:auto;cursor:zoom-out;padding:12px}
+#to img{display:block;margin:auto;max-width:none;width:min(1100px,100%);height:auto;border-radius:8px;background:#fff}
+#to.dt img{width:min(420px,100%)}
+#to span{position:fixed;top:10px;right:12px;background:#fff;color:#000;border-radius:999px;padding:6px 14px;font-weight:700;font-size:13px}
+footer{text-align:center;color:var(--mo);font-size:12.5px;padding:8px 16px 30px}
+#bao{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141824;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:10}
+.trong{text-align:center;color:var(--mo);padding:30px}
+.len{position:fixed;right:14px;bottom:14px;width:44px;height:44px;border-radius:22px;background:var(--the);border:1px solid var(--vien);box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body id="dau">
+<header><div class="dau">
+  <img src="../img/logo-mark.png" alt="">
+  <div><h1>Hướng dẫn sử dụng</h1><p>Bảng giá, đơn hàng và quản trị Hiển Nga</p></div>
+  <a href="../">Mở app</a>
+</div></header>
+<main>
+  <input id="tim" type="search" placeholder="Bạn cần làm gì? Gõ: chừa hàng, in tem, sửa giá…" aria-label="Tìm hướng dẫn">
+  <nav id="muc-luc"></nav>
+  <div id="noi-dung"></div>
+  <div class="trong" id="trong" hidden>Không thấy mục phù hợp – thử từ khác ngắn hơn.</div>
+</main>
+<footer>Hình chụp bằng dữ liệu thử (không phải giá, khách hay tồn kho thật). Bấm vào hình để phóng to.</footer>
+<a class="len" href="#dau" aria-label="Lên đầu trang">↑</a>
+<div id="to" hidden><span>Đóng ✕</span><img alt=""></div>
+<div id="bao" hidden></div>
+<script src="noi-dung.js?v=1"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var khongDau = function (s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd'); };
+  var ml = '', nd = '';
+  window.NOI_DUNG.forEach(function (n, i) {
+    ml += '<div data-n="' + i + '"><b>' + esc(n.nhom) + '</b>' + n.muc.map(function (m) { return '<a href="#' + m.ma + '" data-l="' + m.ma + '">' + esc(m.ten) + '</a>'; }).join('') + '</div>';
+    nd += '<div data-n="' + i + '"><h2>' + esc(n.nhom) + '</h2>' + n.muc.map(function (m) {
+      var so = Array.isArray(m.buoc) ? m.buoc.map(function (x, k) { return [k + 1, x]; }) : Object.keys(m.buoc).map(function (k) { return [k, m.buoc[k]]; });
+      return '<section id="' + m.ma + '"' + (m.pc ? ' class="pc"' : '') + '><h3><span>' + esc(m.ten) + '</span><button type="button" class="chep" data-chep="' + m.ma + '">Chép link</button></h3>' +
+        '<div class="tt"><span>👤 ' + esc(m.ai) + '</span><span>📍 ' + esc(m.vao) + '</span></div>' +
+        '<ol>' + so.map(function (b) { return '<li><i>' + b[0] + '</i><span>' + esc(b[1]) + '</span></li>'; }).join('') + '</ol>' +
+        (m.luuY ? '<p class="ly">💡 ' + esc(m.luuY) + '</p>' : '') +
+        '<div class="hinh">' + m.hinh.map(function (h) { return '<figure><button type="button" data-to="hinh/' + h[0] + '.webp"><img loading="lazy" src="hinh/' + h[0] + '.webp" alt="' + esc(h[1]) + '"></button><figcaption>' + esc(h[1]) + '</figcaption></figure>'; }).join('') + '</div></section>';
+    }).join('') + '</div>';
+  });
+  $('muc-luc').innerHTML = ml; $('noi-dung').innerHTML = nd;
+  $('tim').addEventListener('input', function () {
+    var tu = khongDau(this.value).split(/\s+/).filter(Boolean), co = 0;
+    window.NOI_DUNG.forEach(function (n, i) {
+      var soNhom = 0;
+      n.muc.forEach(function (m) {
+        var t = khongDau([n.nhom, m.ten, m.ai, m.vao, m.luuY || ''].concat(Object.values(m.buoc)).join(' '));
+        var ok = tu.every(function (w) { return t.indexOf(w) >= 0; });
+        $(m.ma).hidden = !ok; document.querySelector('[data-l="' + m.ma + '"]').hidden = !ok; if (ok) { soNhom++; co++; }
+      });
+      document.querySelectorAll('[data-n="' + i + '"]').forEach(function (e) { e.hidden = !soNhom; });
+    });
+    $('trong').hidden = !!co;
+  });
+  var hen;
+  function bao(t) { var b = $('bao'); b.textContent = t; b.hidden = false; clearTimeout(hen); hen = setTimeout(function () { b.hidden = true; }, 2500); }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-chep],[data-to],#to'); if (!el) return;
+    if (el.id === 'to') { el.hidden = true; document.body.style.overflow = ''; return; }
+    if (el.hasAttribute('data-chep')) {
+      var link = location.href.split('#')[0] + '#' + el.getAttribute('data-chep');
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { bao('Đã chép link – dán gửi cho người cần xem'); }, function () { prompt('Link:', link); });
+      else prompt('Link:', link);
+      return;
+    }
+    var to = $('to'); to.querySelector('img').src = el.getAttribute('data-to'); to.className = el.closest('section').className === 'pc' ? '' : 'dt'; to.hidden = false; to.scrollTop = 0; document.body.style.overflow = 'hidden';
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('to').hidden = true; document.body.style.overflow = ''; } });
+  if (location.hash) { var muc = document.getElementById(location.hash.slice(1)); if (muc) setTimeout(function () { muc.scrollIntoView(); }, 50); }
+})();
+</script>
+</body>
+</html>
