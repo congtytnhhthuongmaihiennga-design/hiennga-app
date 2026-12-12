@@ -57,7 +57,7 @@ function tonPhanMem(ma) {
 function dsDieuChinh() {
   var ds = docDieuChinh().reverse().map(function (x) { delete x._dong; return x; });
   var dang = ds.filter(function (x) { return x.tt === 'dang'; });
-  dang.forEach(function (x) { try { x.pmNay = tonPhanMem(x.ma).sl; } catch (e) { } });
+  dang.forEach(function (x) { try { x.pmNay = tonSauXuat(x.ma).sl; } catch (e) { } });
   return { status: 'ok', dang: dang, lichSu: ds.filter(function (x) { return x.tt !== 'dang'; }).slice(0, 200) };
 }
 
@@ -69,7 +69,7 @@ function luuDieuChinh(p, ti) {
   if (!chu(p.lyDo)) return { status: 'error', msg: 'Chọn lý do lệch.' };
   var hang = hangChoNhap(); // mã có trong bảng giá / tồn kho (NhapKho.js)
   if (!hang[ma]) return { status: 'error', msg: 'Mã ' + ma + ' không có trong bảng giá / tồn kho.' };
-  var pm = tonPhanMem(ma), lech = Math.round((thuc - pm.sl) * 1000) / 1000;
+  var pm = tonSauXuat(ma), lech = Math.round((thuc - pm.sl) * 1000) / 1000;
   if (Math.abs(lech) < 1e-9) return { status: 'error', msg: 'Số thực tế bằng số trên phần mềm (' + pm.sl + ') – không lệch.' };
   var sh = tabDon(TAB_DC, TD_DC), luc = new Date(), so;
   var lock = LockService.getScriptLock(); lock.waitLock(20000);

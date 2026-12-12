@@ -1,0 +1,31 @@
+// Kiểm thử giao diện "Xuất từng đợt" bằng Chrome chạy ngầm. Cần app chế độ thử ở cổng 3460. Chạy: node kiem-thu/ui-xuat-dot.js
+const { moChrome } = require('../huong-dan/nguon-video-3/cdp.js'), os = require('os'), path = require('path');
+const A = path.join(os.tmpdir(), 'hn-ui-'); let loi = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) loi++; };
+const w = ms => `await new Promise(r => setTimeout(r, ${ms}));`, MA = 'HN261128-002';
+const go = (s, v) => `{ const o = document.querySelector('${s}'); o.value = '${v}'; o.dispatchEvent(new Event('input', { bubbles: true })); }`;
+(async () => {
+  const ch = await moChrome(9350);
+  let p = await ch.trang(); await p.khung(390, 844, 2, true);
+  await p.truocKhiMo('localStorage.clear(); localStorage.setItem("hn_sess", JSON.stringify({ token: "demo", role: "admin", username: "admin", name: "Linh" })); window.print = () => { window.__in = document.getElementById("vung-in").innerText; };');
+  await p.mo('http://localhost:3460/quan-tri.html?demo=1#don=' + MA, 2500);
+  let r = await p.chay(`const t = document.getElementById('dx-khung'); t.scrollIntoView(); ${w(200)} return { t: t.innerText, nut: document.querySelector('#qt-ngan .sh-foot').innerText, tran: document.documentElement.scrollWidth - innerWidth, ngan: document.getElementById('qt-ngan').scrollWidth - document.getElementById('qt-ngan').clientWidth };`);
+  await p.chup(A + '1.png');
+  ok(/Đã lấy 18\/30 thùng, còn 12/.test(r.t) && /chờ dán tồn mới/.test(r.t), 'hiện 2 đợt, đã lấy 18/30, đợt mới chờ dán tồn');
+  ok(!/Nhả hàng/.test(r.nut) && /Giao nốt phần còn lại/.test(r.nut) && r.tran <= 0 && r.ngan <= 0, 'đã lấy một phần: ẩn Nhả hàng, không tràn ngang');
+  r = await p.chay(`document.querySelector('[data-dx^=moi]').click(); ${w(200)} ${go('[data-dx-sl]', '13')} document.querySelector('[data-dx^=luu]').click(); ${w(300)} const a = document.getElementById('toast').innerText;
+    ${go('[data-dx-o=ngay]', '2026-11-30')} const tick = document.querySelector('[data-dx-o=daTru]').checked; ${go('[data-dx-sl]', '5')} ${go('[data-dx-o=nhan]', 'Xe 67C')} document.querySelector('.dx-form').scrollIntoView({block:'center'}); return { a, tick, con: !!document.querySelector('.dx-form') };`);
+  await p.chup(A + '2.png');
+  ok(/chỉ còn chừa 12/.test(r.a) && r.con, 'gõ quá số còn chừa: báo, giữ nguyên phiếu đang ghi'); ok(r.tick, 'chọn ngày cũ: tự đánh dấu kho đã trừ');
+  r = await p.chay(`document.querySelector('[data-dx^=luu]').click(); ${w(1500)} const t = document.getElementById('dx-khung').innerText; document.querySelector('[data-dx^=in]').click(); ${w(500)} return { t, phieu: window.__in };`);
+  ok(/còn 7/.test(r.t) && /Đợt 1 · 30\/11\/2026/.test(r.t), 'ghi xong: còn 7, đợt ghi bù xếp đầu'); ok(/PHIẾU XUẤT HÀNG/.test(r.phieu) && /5 \/ 30/.test(r.phieu) && /25/.test(r.phieu), 'in phiếu đợt 1: xuất 5, còn 25');
+  r = await p.chay(`document.querySelector('[data-dx^=moi]').click(); ${w(150)} document.querySelector('[data-dx^=het]').click(); ${w(150)} const v = document.querySelector('[data-dx-sl]').value; document.querySelector('[data-dx^=luu]').click(); ${w(1500)} return { v, d: document.querySelector('#qt-ngan h3').innerText, t: document.getElementById('dx-khung').innerText };`);
+  ok(r.v === '7' && /Đã giao/.test(r.d) && /Đã lấy đủ/.test(r.t), 'Lấy hết 7: đơn tự sang Đã giao');
+  r = await p.chay(`const x = [...document.querySelectorAll('[data-dx^=xoa]')].pop(); x.click(); ${w(1500)} const d1 = document.querySelector('#qt-ngan h3').innerText; document.querySelector('[data-dx^=nha]').click(); ${w(1500)} return { d1, d2: document.querySelector('#qt-ngan h3').innerText, b: document.querySelector('#qt-ngan .qt-ct').innerText };`);
+  ok(/Đang chừa/.test(r.d1) && /Đã giao/.test(r.d2) && /chừa 30, đã nhả/.test(r.b), 'xóa đợt cuối mở lại đơn; nhả phần còn lại chốt đơn'); await p.dong();
+  p = await ch.trang(); await p.khung(390, 844, 2, true);
+  await p.truocKhiMo('localStorage.clear(); localStorage.setItem("hn_sess", JSON.stringify({ token: "demo", role: "khachhang", username: "daily", name: "ĐL" }));');
+  await p.mo('http://localhost:3460/?demo=1', 1800);
+  r = await p.chay(`document.querySelector('[data-act=gio-hang]').click(); ${w(500)} document.querySelector('[data-gio-tab=dang]').click(); ${w(900)} document.querySelector('[data-dn="${MA}"]').click(); ${w(300)} return document.getElementById('sheet').innerText;`);
+  await p.chup(A + '3.png'); ok(/Đã lấy 18\/30 thùng, còn 12/.test(r) && /67C-123\.45/.test(r) && !/chờ dán/.test(r), 'đại lý thấy từng lần lấy hàng'); await p.dong();
+  await ch.dong(); console.log(loi ? loi + ' LỖI' : 'TẤT CẢ ĐẠT', A);
+})().catch(e => { console.error(e); process.exit(1); });

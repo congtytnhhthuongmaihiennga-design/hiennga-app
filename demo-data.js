@@ -86,7 +86,8 @@
       var t = sao(ton), giu = {};
       dcDemo.filter(function (x) { return x.tt === 'dang'; }).forEach(function (x) { var d = t[x.ma]; if (!d) { if (x.lech <= 0) return; d = t[x.ma] = { tong: 0, dvt: x.dv, tier: { nhanh: 0, mai: 0, cho: 0 }, kho: [] }; } var tr = d.tong; d.tong = Math.max(0, tr + x.lech); var dl = d.tong - tr; if (dl >= 0) d.tier.nhanh += dl; else { var cn = -dl; ['nhanh', 'mai', 'cho'].forEach(function (k) { var b = Math.min(d.tier[k], cn); d.tier[k] -= b; cn -= b; }); } d.dc = { id: x.id, pm: tr, lech: x.lech, lyDo: x.lyDo, ghiChu: x.ghiChu, nguoi: x.nguoi, luc: x.luc }; });
       var giuDs = {};
-      donDemo.forEach(function (d) { if (['moi', 'giu', 'xacnhan', 'danggiao'].indexOf(d.tt) >= 0) d.items.forEach(function (x) { giu[x.ma] = (giu[x.ma] || 0) + x.sl; (giuDs[x.ma] = giuDs[x.ma] || []).push({ don: d.ma, ten: d.nguoiTao || d.user, kh: d.chuaCho, ch: d.ten, loai: d.loai, tt: d.tt, han: d.han, sl: x.sl, dv: x.dv }); }); });
+      donDemo.forEach(function (d) { (d.dot || []).forEach(function (p) { if (!p.daTru) p.items.forEach(function (x) { var e = t[x.ma]; if (!e) return; var cn = Math.min(x.sl, e.tong); e.tong -= cn; e.choTru = (e.choTru || 0) + cn; ['nhanh', 'mai', 'cho'].forEach(function (k) { var b = Math.min(e.tier[k], cn); e.tier[k] -= b; cn -= b; }); }); }); });
+      donDemo.forEach(function (d) { if (['moi', 'giu', 'xacnhan', 'danggiao'].indexOf(d.tt) >= 0) d.items.forEach(function (x0) { var x = { ma: x0.ma, sl: Math.round((x0.sl - (x0.xuat || 0)) * 1000) / 1000, dv: x0.dv }; if (x.sl <= 0) return; giu[x.ma] = (giu[x.ma] || 0) + x.sl; (giuDs[x.ma] = giuDs[x.ma] || []).push({ don: d.ma, ten: d.nguoiTao || d.user, kh: d.chuaCho, ch: d.ten, loai: d.loai, tt: d.tt, han: d.han, sl: x.sl, dv: x.dv }); }); });
       Object.keys(giu).forEach(function (m) {
         var d = t[m]; if (!d) return;
         d.tonGoc = d.tong; d.giu = giu[m]; d.giuDs = giuDs[m]; d.tong = Math.max(0, d.tong - giu[m]);
@@ -162,6 +163,25 @@
       var dem = { moi: 0, giu: 0, xacnhan: 0, danggiao: 0, dagiao: 0, huy: 0, tuchoi: 0, hetHan: 0, xinGH: 0 };
       donDemo.forEach(function (d) { dem[d.tt]++; if (d.tt === 'giu' && d.han && new Date(d.han) < new Date()) dem.hetHan++; if (d.tt === 'giu' && d.xinGH) dem.xinGH++; });
       return tre({ status: 'ok', data: sao(donDemo.filter(function (d) { return !p.tt || d.tt === p.tt; })), dem: dem, chuaCfg: sao(chuaCfg), quyen: quyenCua(sess), tenQuyen: TEN_QUYEN });
+    }
+    // Xuất từng đợt (giả, trong bộ nhớ)
+    if (['luuDot', 'xoaDot', 'khoDaTru', 'nhaConLai'].indexOf(action) >= 0) {
+      if (!coQ(sess, action === 'nhaConLai' ? 'chua' : 'giao')) return tre({ status: 'error', msg: 'forbidden' });
+      var dx = donDemo.filter(function (d) { return p.ma ? d.ma === p.ma : (d.dot || []).some(function (y) { return y.id === p.id; }); })[0];
+      if (!dx) return tre({ status: 'error', msg: 'Không thấy đơn' });
+      dx.dot = dx.dot || []; var phX = dx.dot.filter(function (y) { return y.id === p.id; })[0], msgX = '';
+      if (action === 'khoDaTru') { phX.daTru = true; return tre({ status: 'ok', msg: p.id + ': app theo số trong Sheet Tồn kho' }); }
+      if (action === 'nhaConLai') { dx.items.forEach(function (x) { if (x.sl <= (x.xuat || 0)) return; x.dat = { sl: x.sl, qd: x.qd, tien: x.tien }; x.tien = Math.round(x.tien * (x.xuat || 0) / x.sl); x.sl = x.xuat || 0; }); dx.tong = dx.items.reduce(function (s, x) { return s + x.tien; }, 0); dx.tt = 'dagiao'; ghiNK(sess, 'Nhả phần còn lại', dx.ma, ''); return tre({ status: 'ok', msg: 'Đã nhả phần còn lại – đơn chốt theo số đã lấy' }); }
+      dx.items.forEach(function (x) { if (x.dat) { x.sl = x.dat.sl; x.qd = x.dat.qd; x.tien = x.dat.tien; delete x.dat; } });
+      dx.tong = dx.items.reduce(function (s, x) { return s + x.tien; }, 0);
+      dx.dot = dx.dot.filter(function (y) { return y !== phX; });
+      if (action === 'luuDot') { var idX = p.id || 'PX261212-' + ('00' + (++soPX)).slice(-3); dx.dot.push({ id: idX, ngay: p.ngay, nhan: p.nhan || '', ghiChu: p.ghiChu || '', nguoi: sess.username, luc: new Date().toISOString(), daTru: !!p.daTru, items: p.items.map(function (y) { return { ma: y.ma, sl: y.sl, dv: dx.items.filter(function (x) { return x.ma === y.ma; })[0].dv }; }) }); msgX = (p.id ? 'Đã sửa phiếu ' : 'Đã ghi phiếu ') + idX; }
+      else msgX = 'Đã xóa phiếu ' + p.id;
+      dx.dot.sort(function (a, b) { return a.ngay < b.ngay ? -1 : a.ngay > b.ngay ? 1 : 0; });
+      dx.items.forEach(function (x) { x.xuat = 0; dx.dot.forEach(function (y) { y.items.forEach(function (z) { if (z.ma === x.ma) x.xuat += z.sl; }); }); });
+      if (dx.items.every(function (x) { return x.xuat >= x.sl; })) { dx.tt = 'dagiao'; msgX += ' – khách đã lấy hết, đơn chuyển sang Đã giao'; } else if (dx.tt === 'dagiao') { dx.tt = 'giu'; msgX += ' – đơn mở lại'; }
+      ghiNK(sess, action === 'luuDot' ? 'Xuất 1 đợt' : 'Xóa đợt xuất', dx.ma, msgX);
+      return tre({ status: 'ok', id: p.id || idX, msg: msgX });
     }
     if (action === 'capNhatDon') {
       var dd = donDemo.filter(function (d) { return d.ma === p.ma; })[0];
@@ -317,7 +337,11 @@
   var spAnDemo = [{ ma: 'DPHN.POLO', ten: 'Đồng phục Hiển Nga áo Polo', tenGoc: 'Đồng phục Hiển Nga áo Polo', nhom: 'Nội bộ', hang: '', kc: '', dvt: 'cái', ny: 0, dl: 0, an: true }];
   var soBG = 1, bgDemo = [{ ma: 'BG261115-001', ngay: '2026-11-15T09:00:00+07:00', capNhat: '2026-11-15T09:20:00+07:00', nguoiTao: 'admin', tt: 'dagui', khach: 'Anh Tâm – nhà phố Bình Khánh', sdt: '0912345678', diaChi: 'Bình Khánh, Long Xuyên',
     loaiGia: 'dl', tamTinh: 9400000, ck: 3, tong: 9118000, hieuLuc: '2026-11-22', ghiChu: 'Giá đã gồm VAT. Giao trong 3 ngày.', items: [{ ma: 'VS001', ten: 'Bồn cầu một khối mẫu 1', dvt: 'bộ', sl: 2, donGia: 3500000, tien: 7000000 }, { ma: 'VS004', ten: 'Lavabo đặt bàn mẫu 4', dvt: 'cái', sl: 1, donGia: 2400000, tien: 2400000 }] }];
+  var soPX = 2, ngayTruoc = function (n) { var x = new Date(Date.now() - n * 86400000); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); };
   var donDemo = [
+    { ma: 'HN261128-002', ngay: new Date(Date.now() - 14 * 86400000).toISOString(), tt: 'giu', user: 'daily', nguoiTao: 'Trâm', ten: 'VLXD Hòa Bình', sdt: '0911222333', hinhThuc: 'Nhận tại kho', diaChi: '', ngayCan: '', ghiChu: '', chuaCho: 'Chú Sáu – nhà vườn Châu Phú',
+      tong: 12960000, items: [{ ma: 'GM6001200001', ten: 'Gạch mẫu vân đá 1', sl: 30, xuat: 18, dv: 'thùng', qd: '43.2 m²', dongia: 300000, tien: 12960000 }], xuLy: 'admin', ghiChuNB: '', loai: 'chua', soNgay: 30, han: new Date(Date.now() + 16 * 86400000).toISOString(), coc: 0, daCoc: 0, xinGH: 0,
+      dot: [{ id: 'PX261205-001', ngay: ngayTruoc(7), nhan: '67C-123.45', ghiChu: '', nguoi: 'kho', luc: '', daTru: true, items: [{ ma: 'GM6001200001', sl: 10, dv: 'thùng' }] }, { id: 'PX261212-002', ngay: ngayTruoc(0), nhan: 'Anh Út', ghiChu: '', nguoi: 'kho', luc: '', daTru: false, items: [{ ma: 'GM6001200001', sl: 8, dv: 'thùng' }] }] },
     { ma: 'HN261029-003', ngay: '2026-10-29T10:05:00+07:00', tt: 'giu', user: 'daily', ten: 'Cửa hàng VLXD Mẫu', sdt: '0909000111', hinhThuc: 'Nhận tại kho', diaChi: '', ngayCan: '',
       ghiChu: 'Giữ giúp cho công trình nhà anh Tâm', tong: 7000000, items: [{ ma: 'VS002', ten: 'Lavabo đặt bàn mẫu 2', sl: 2, dv: 'bộ', qd: '', dongia: 3500000, tien: 7000000 }],
       xuLy: 'admin', ghiChuNB: '', loai: 'chua', chuaCho: 'Anh Tâm – công trình Bình Khánh', nguoiTao: 'Cúc', soNgay: 7, han: homQua.toISOString(), coc: 700000, daCoc: 700000, xinGH: 0 },

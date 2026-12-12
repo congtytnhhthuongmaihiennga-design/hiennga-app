@@ -227,15 +227,18 @@ function xoaDon(p, ti) {
       var cM2 = dauCot(shC).indexOf('Mã đơn'), v2 = shC.getRange(2, cM2 + 1, shC.getLastRow() - 1, 1).getValues();
       for (var j = v2.length - 1; j >= 0; j--) if (can[chu(v2[j][0])]) { shC.deleteRow(j + 2); nCT++; }
     }
+    if (xoa.length) xoaDongDot(function (x) { return can[x.don]; });
   } finally { lock.releaseLock(); }
   if (!xoa.length) return { status: 'error', msg: 'Không thấy đơn đã chọn (có thể đã bị xóa).' };
-  demXoa('giu');
+  xoaDemDot();
   ghiNhatKy(ti, 'Xóa đơn', xoa.length === 1 ? xoa[0].split(' ')[0] : '', 'Xóa ' + xoa.length + ' đơn: ' + xoa.join('; ').slice(0, 900));
   return { status: 'ok', so: xoa.length, traHang: traHang, msg: 'Đã xóa ' + xoa.length + ' đơn' + (traHang ? ' – trả lại hàng giữ của ' + traHang + ' đơn chưa xuất' : '') };
 }
 
 function donCuaToi(ti) {
-  return { status: 'ok', data: docDon({ user: ti.user }, 100).map(boDong), chuaCfg: docCaiChua() };
+  var ds = ganDot(docDon({ user: ti.user }, 100)).map(boDong);
+  ds.forEach(function (d) { d.dot = d.dot.map(function (x) { return { id: x.id, ngay: x.ngay, nhan: x.nhan, items: x.items }; }); }); // không gửi ghi chú / tình trạng kho
+  return { status: 'ok', data: ds, chuaCfg: docCaiChua() };
 }
 
 // Quản trị / nhân viên xem tất cả.
@@ -247,7 +250,7 @@ function dsDon(p, ti) {
     if (d.tt === 'giu' && d.han && new Date(d.han).getTime() < bay) dem.hetHan++;
     if (d.tt === 'giu' && d.xinGH) dem.xinGH++;
   });
-  return { status: 'ok', data: ds.map(boDong), dem: dem, chuaCfg: docCaiChua(), quyen: ti ? quyenCua(ti.role, ti.user) : [], tenQuyen: QUYEN };
+  return { status: 'ok', data: ganDot(ds).map(boDong), dem: dem, chuaCfg: docCaiChua(), quyen: ti ? quyenCua(ti.role, ti.user) : [], tenQuyen: QUYEN };
 }
 
 // Cập nhật đơn.
@@ -292,6 +295,11 @@ function capNhatDon(p, ti) {
     if (doiNB && !co('ghichu')) return cam('ghichu');
     if (doiNC && !co('chua')) return cam('chua');
     if (tt === 'giu' && d.loai !== 'chua') return { status: 'error', msg: 'Đơn này không phải yêu cầu chừa hàng.' };
+    ganDot([d]);
+    if (doiTT && d.dot.length) { // đơn đã lấy một phần
+      if (d.tt === 'dagiao') return { status: 'error', msg: 'Đơn đã xuất ' + d.dot.length + ' đợt. Muốn mở lại: sửa hoặc xóa đợt xuất.' };
+      if (['huy', 'tuchoi', 'moi'].indexOf(tt) >= 0) return { status: 'error', msg: 'Khách đã lấy ' + d.dot.length + ' đợt – không hủy cả đơn được. Dùng "Nhả phần còn lại".' };
+    }
     if (n > 0 && (tt || d.tt) !== 'giu') return { status: 'error', msg: 'Chỉ gia hạn được đơn đang chừa hàng.' };
 
     var sh = tabDon(TAB_DON, TD_DON), head = dauCot(sh);
@@ -306,7 +314,16 @@ function capNhatDon(p, ti) {
         try { damBaoNhacChua(); } catch (e) { }
       }
       if (tt === 'danggiao' && chu(p.nguoiGiao)) { ghi('Người giao', chu(p.nguoiGiao).slice(0, 100)); nk.push('người giao: ' + chu(p.nguoiGiao).slice(0, 100)); }
-      if (tt === 'dagiao') ghi('Ngày giao', new Date());
+      if (tt === 'dagiao') {
+        ghi('Ngày giao', new Date());
+        var conHang = d.items.filter(function (x) { return conLai(x) > 0; }).map(function (x) { return { ma: x.ma, sl: conLai(x) }; });
+        if (d.dot.length && conHang.length) { // giao nốt phần còn lại = đợt cuối
+          demXoa('tonkho');
+          var idC = maPhieuXuat(docDot());
+          themDongDot(d, idC, { ngay: Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd'), nhan: d.nguoiGiao, ghiChu: 'Giao nốt phần còn lại', daTru: false }, conHang, ti);
+          nk.push('đợt cuối ' + idC);
+        }
+      }
     }
     if (n > 0) {
       var tu = d.han && new Date(d.han).getTime() > Date.now() ? new Date(d.han) : new Date();
@@ -322,9 +339,9 @@ function capNhatDon(p, ti) {
     if (!nk.length) return { status: 'ok', msg: 'Không có gì thay đổi' };
     ghi('Người xử lý', "'" + ti.user); ghi('Cập nhật lúc', new Date());
   } finally { lock.releaseLock(); }
-  demXoa('giu');
+  xoaDemDot();
   ghiNhatKy(ti, noiBo ? 'Cập nhật đơn' : 'Đại lý tự hủy đơn', d.ma, nk.join(' · '));
-  if (doiTT && tt === 'xacnhan') try { baoKho(d); } catch (e) { Logger.log('Báo kho lỗi: ' + e); }
+  if (doiTT && tt === 'xacnhan') try { d.items = d.items.filter(function (x) { return conLai(x) > 0; }).map(function (x) { if (x.xuat) { if (soM2(x.qd)) x.qd = Math.round(soM2(x.qd) * conLai(x) / x.sl * 100) / 100 + ' m²'; x.sl = conLai(x); } return x; }); baoKho(d); } catch (e) { Logger.log('Báo kho lỗi: ' + e); }
   return { status: 'ok', msg: 'Đơn ' + p.ma + (msg.length ? ': ' + msg.join(', ') : ': đã lưu') };
 }
 
@@ -351,12 +368,13 @@ function giuTheoMa() {
   var c = demLay('giu');
   if (c) return c;
   var giu = {};
-  docDon({ cacTT: TT_GIU_HANG }, 5000).forEach(function (d) {
+  ganDot(docDon({ cacTT: TT_GIU_HANG }, 5000)).forEach(function (d) {
     d.items.forEach(function (x) {
+      var con = conLai(x), tl = x.sl ? con / x.sl : 0; if (con <= 0) return; // đơn lấy dần: chỉ giữ phần chưa lấy
       var g = giu[x.ma] || (giu[x.ma] = { sl: 0, m2: 0, don: 0, ds: [] });
-      if (g.ds.length < 20) g.ds.push({ don: d.ma, ten: d.nguoiTao || d.user, kh: d.chuaCho, ch: d.ten, loai: d.loai, tt: d.tt, han: d.han, sl: Number(x.sl) || 0, dv: x.dv || '' });
-      g.sl = lam3(g.sl + (Number(x.sl) || 0));
-      g.m2 = lam3(g.m2 + (parseFloat(String(x.qd || '').replace(',', '.')) || 0));
+      if (g.ds.length < 20) g.ds.push({ don: d.ma, ten: d.nguoiTao || d.user, kh: d.chuaCho, ch: d.ten, loai: d.loai, tt: d.tt, han: d.han, sl: con, dv: x.dv || '' });
+      g.sl = lam3(g.sl + con);
+      g.m2 = lam3(g.m2 + soM2(x.qd) * tl);
       g.don++;
     });
   });
@@ -389,12 +407,12 @@ function caiNhacChua() {
 function ngayVN(iso) { return Utilities.formatDate(new Date(iso), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy'); }
 function nhacChuaHang() {
   var bay = Date.now(), mai = bay + 86400000;
-  var ds = docDon({ tt: 'giu' }, 5000).filter(function (d) { return d.han && (new Date(d.han).getTime() < mai || d.xinGH); });
+  var ds = ganDot(docDon({ tt: 'giu' }, 5000)).filter(function (d) { return d.han && (new Date(d.han).getTime() < mai || d.xinGH); });
   if (!ds.length) return;
   var dong = ds.map(function (d) {
     var h = new Date(d.han).getTime();
     return (h < bay ? '❗ ĐÃ HẾT HẠN ' : '⏰ Hết hạn ') + ngayVN(d.han) + ' – ' + d.ma + ' – ' + d.ten + ' – ' + tienVN(d.tong) +
-      (d.coc ? ' – cọc ' + tienVN(d.daCoc) + '/' + tienVN(d.coc) : '') + (d.xinGH ? ' – xin thêm ' + d.xinGH + ' ngày' : '');
+      (d.coc ? ' – cọc ' + tienVN(d.daCoc) + '/' + tienVN(d.coc) : '') + (d.xinGH ? ' – xin thêm ' + d.xinGH + ' ngày' : '') + (d.dot.length ? ' – đã lấy ' + d.dot.length + ' đợt, còn ' + chuHang(d.items.filter(function (x) { return conLai(x) > 0; }).map(function (x) { return { ma: x.ma, sl: conLai(x), dv: x.dv }; })) : '');
   });
   var tieuDe = '🔒 ' + ds.length + ' đơn chừa hàng cần quyết (gia hạn / chuyển giao / nhả hàng)';
   baoQuanTri(tieuDe, tieuDe + '\n\n' + dong.join('\n') + '\n\nMở trang quản trị: ' + WEB_APP_PAGE + 'quan-tri.html');

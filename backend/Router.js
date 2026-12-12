@@ -48,6 +48,11 @@ function xuLy(p) {
       case 'dsDon':      return ti && (ti.role === 'admin' || ti.role === 'nv') ? dsDon(p, ti) : cam;
       case 'capNhatDon': return ti ? capNhatDon(p, ti) : { status: 'error', msg: 'need_login' };
       // Chừa hàng (GĐ2)
+      // Xuất từng đợt (đơn chừa, khách lấy dần)
+      case 'luuDot':     return coQuyen(ti, 'giao') ? luuDot(p, ti) : cam;
+      case 'xoaDot':     return coQuyen(ti, 'giao') ? xoaDot(p, ti) : cam;
+      case 'khoDaTru':   return coQuyen(ti, 'giao') || coQuyen(ti, 'nhapton') ? khoDaTru(p, ti) : cam;
+      case 'nhaConLai':  return coQuyen(ti, 'chua') ? nhaConLai(p, ti) : cam;
       case 'xinGiaHan':  return ti ? xinGiaHan(p, ti) : { status: 'error', msg: 'need_login' };
       // Phân quyền + nhật ký + báo cáo (GĐ3)
       case 'dsNhanVien': return laAdmin ? dsNhanVien() : cam;

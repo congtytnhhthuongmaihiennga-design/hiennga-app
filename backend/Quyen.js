@@ -119,7 +119,7 @@ function baoCao(p) {
   try { var g = quaDem('gia', docGia, TAB.gia); if (g.status === 'ok') g.data.forEach(function (x) { nhom[x.ma] = x.nhom || 'Khác'; }); } catch (e) { }
   var BAN = ['xacnhan', 'danggiao', 'dagiao'];
   var kq = { soDon: 0, doanhSo: 0, daGiao: 0, choDuyet: 0, huy: 0, tuChoi: 0, soChua: 0, cocDaNhan: 0, theoTT: {}, theoNgay: {}, daiLy: {}, hang: {}, nhom: {} };
-  docDon({}, 100000).forEach(function (d) {
+  ganDot(docDon({}, 100000)).forEach(function (d) {
     var ngay = Utilities.formatDate(new Date(d.ngay), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
     if (ngay < tu || ngay > den) return;
     kq.soDon++;
@@ -131,7 +131,10 @@ function baoCao(p) {
     kq.cocDaNhan += d.daCoc || 0;
     var n = kq.theoNgay[ngay] || (kq.theoNgay[ngay] = { ngay: ngay, soDon: 0, doanhSo: 0 });
     n.soDon++;
-    if (BAN.indexOf(d.tt) < 0) return;
+    if (d.tt === 'giu' && d.dot.length) { // đơn chừa lấy dần: phần đã lấy tính doanh số
+      d.items = d.items.filter(function (x) { return x.xuat > 0; }).map(function (x) { return { ma: x.ma, ten: x.ten, dv: x.dv, sl: x.xuat, tien: Math.round((x.tien || 0) * x.xuat / x.sl) }; });
+      d.tong = d.items.reduce(function (s, x) { return s + x.tien; }, 0); kq.daGiao += d.tong;
+    } else if (BAN.indexOf(d.tt) < 0) return;
     kq.doanhSo += d.tong; n.doanhSo += d.tong;
     if (d.tt === 'dagiao') kq.daGiao += d.tong;
     var dl = kq.daiLy[d.user] || (kq.daiLy[d.user] = { user: d.user, ten: d.ten, soDon: 0, doanhSo: 0 });

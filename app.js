@@ -673,6 +673,7 @@
     var tu = laNoiBo() && d && d.tong > 0 ? tuoiTon(d.nhap) : null;
     if (tu) giuDong = '<div class="tuoi-dong tuoi-' + tu.muc + '">' + ic('clock', 'ic-sm') + '<span>Nhập kho từ <b>' + tu.ngay + '</b> · đã tồn <b>' + tu.n + ' ngày</b> · ' + tu.ten +
       (d.loNhap && d.loNhap.length > 1 ? '<br><small>Các lô còn trong kho: ' + d.loNhap.map(function (l) { return so(l.sl) + ' ' + esc(d.dvt || '') + ' nhập ' + l.ngay.slice(8, 10) + '/' + l.ngay.slice(5, 7) + (l.cu ? ' (hàng cũ)' : ''); }).join(' · ') + '</small>' : '') + '</span></div>' + giuDong;
+    if (laNoiBo() && d && d.choTru) giuDong = '<div class="dc-dong">⏳ <span>Vừa xuất <b>' + soTon(d.choTru, d, true) + '</b>, Sheet Tồn kho chưa trừ – app đã trừ sẵn.</span></div>' + giuDong;
     if (laNoiBo() && d && d.dc) giuDong = '<div class="dc-dong">⚖️ <span>Đã sửa tồn theo kiểm kho: phần mềm ' + so(d.dc.pm) + ', lệch <b>' + (d.dc.lech > 0 ? '+' : '') + so(d.dc.lech) + '</b> ' + esc(d.dvt || '') + ' · ' + esc(d.dc.lyDo) + (d.dc.ghiChu ? ' – ' + esc(d.dc.ghiChu) : '') + ' <small>(' + esc(d.dc.nguoi) + ', ' + gioNgay(d.dc.luc) + ')</small></span></div>' + giuDong;
     if (!d || d.tong <= 0) return '<div class="ton-lon cho"><span class="cham"></span><div><b>Hết hàng' + (d && d.giu ? ' (đã giữ hết cho đơn)' : '') + '</b><small>Liên hệ để đặt hàng / hỏi ngày về</small></div></div>' + giuDong + gio;
     // Dòng lớn: lượng có sẵn (hoặc mai có / chờ hàng nếu kho gần không còn).
@@ -855,6 +856,20 @@
     if (h < 0) return 'đã hết hạn';
     var n = Math.floor(h / 86400000); return n < 1 ? 'hết hạn hôm nay' : 'còn ' + n + ' ngày';
   }
+  // Đơn chừa lấy dần: "Đã lấy 30/50 thùng, còn 20" (nhiều mã khác đơn vị -> đếm theo đợt)
+  function tomTatDot(d) {
+    if (!d.dot || !d.dot.length) return '';
+    var dv = {}, dat = 0, lay = 0; d.items.forEach(function (x) { dv[x.dv] = 1; dat += Number(x.sl) || 0; lay += x.xuat || 0; });
+    var con = Math.round((dat - lay) * 1000) / 1000, u = Object.keys(dv);
+    if (con <= 0) return 'Đã lấy đủ · ' + d.dot.length + ' đợt';
+    return u.length === 1 ? 'Đã lấy ' + so(Math.round(lay * 1000) / 1000) + '/' + so(Math.round(dat * 1000) / 1000) + ' ' + u[0] + ', còn ' + so(con) : 'Đã lấy ' + d.dot.length + ' đợt, còn ' + d.items.filter(function (x) { return x.sl > (x.xuat || 0); }).length + ' mã chưa đủ';
+  }
+  function htmlDotDon(d) { // các lần đã lấy hàng
+    if (!d.dot || !d.dot.length) return '';
+    return '<div class="dn-dot"><b>' + esc(tomTatDot(d)) + '</b>' + d.dot.map(function (p) {
+      return '<div><span>' + esc(String(p.ngay).split('-').reverse().join('/')) + (p.nhan ? '<small>' + esc(p.nhan) + '</small>' : '') + '</span><span>' + p.items.map(function (x) { return (d.items.length > 1 ? esc(x.ma) + ': ' : '') + '<b>' + so(x.sl) + ' ' + esc(x.dv) + '</b>'; }).join('<br>') + '</span></div>';
+    }).join('') + '</div>';
+  }
   function htmlChuaDon(d) {
     if (d.loai !== 'chua') return '';
     var het = d.tt === 'giu' && d.han && new Date(d.han).getTime() < Date.now();
@@ -936,15 +951,15 @@
   }
   function dongDon(d) {
     var mo = S.donMo === d.ma, het = d.tt === 'giu' && d.han && new Date(d.han).getTime() < Date.now();
-    var phu = gioNgay(d.ngay) + ' · ' + d.items.length + ' mã' + (d.loai === 'chua' ? (d.chuaCho ? ' · ' + esc(d.chuaCho) : '') + ' · ' + (d.tt === 'giu' && d.han ? 'giữ tới ' + ngay(d.han).slice(0, 5) + ' (' + conLai(d.han) + ')' : 'chừa ' + d.soNgay + ' ngày') : '');
+    var phu = gioNgay(d.ngay) + ' · ' + d.items.length + ' mã' + (d.loai === 'chua' ? (d.chuaCho ? ' · ' + esc(d.chuaCho) : '') + ' · ' + (d.tt === 'giu' && d.han ? 'giữ tới ' + ngay(d.han).slice(0, 5) + ' (' + conLai(d.han) + ')' : 'chừa ' + d.soNgay + ' ngày') : '') + (tomTatDot(d) ? '<br><b class="dn-lay">' + esc(tomTatDot(d)) + '</b>' : '');
     var h = '<div class="dn' + (mo ? ' mo-ra' : '') + (het ? ' het' : '') + '"><button type="button" class="dn-dau" data-dn="' + esc(d.ma) + '">' +
       '<span class="dn-trai"><span class="dn-ma">' + esc(d.ma) + (d.loai === 'chua' ? ' ' + ic('lock', 'ic-xs') : '') + '</span><small>' + phu + '</small></span>' +
       '<span class="dn-phai"><b>' + tien(d.tong) + '</b><span class="tt tt-' + d.tt + '">' + (TEN_TT[d.tt] || d.tt) + '</span></span></button>';
     if (mo) {
       h += '<div class="dn-ct">' + htmlChuaDon(d) +
         '<div class="dn-hang">' + d.items.map(function (x) {
-          return '<div><span>' + esc(x.ten || x.ma) + '<small>' + esc(x.ma) + '</small></span><b>' + so(x.sl) + ' ' + esc(x.dv) + (x.qd ? '<small>' + esc(x.qd) + '</small>' : '') + '</b></div>';
-        }).join('') + '</div>' +
+          return '<div><span>' + esc(x.ten || x.ma) + '<small>' + esc(x.ma) + '</small></span><b>' + so(x.sl) + ' ' + esc(x.dv) + (x.qd ? '<small>' + esc(x.qd) + '</small>' : '') + (x.xuat && x.xuat < x.sl ? '<small>đã lấy ' + so(x.xuat) + ', còn ' + so(Math.round((x.sl - x.xuat) * 1000) / 1000) + '</small>' : '') + '</b></div>';
+        }).join('') + '</div>' + htmlDotDon(d) +
         '<div class="dn-chan"><small>' + esc(d.hinhThuc) + (d.ngayCan ? ' · cần ' + esc(d.ngayCan) : '') + '</small><span>' +
         (d.tt === 'moi' ? '<button type="button" class="btn btn-vien btn-nho" data-huy-don="' + esc(d.ma) + '">Hủy đơn</button>' : '') +
         '<button type="button" class="btn btn-vien btn-nho" data-dat-lai="' + esc(d.ma) + '">' + ic('cart', 'ic-sm') + 'Đặt lại</button></span></div></div>';
@@ -1552,7 +1567,7 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !DEMO) kiemTraBanMoi(); });
   if (DEMO) {
     var sc = document.createElement('script');
-    sc.src = 'demo-data.js?v=23'; sc.onload = batDau;
+    sc.src = 'demo-data.js?v=24'; sc.onload = batDau;
     sc.onerror = function () { document.body.innerHTML = '<p style="padding:20px">Chưa cấu hình APPS_URL trong config.js.</p>'; };
     document.head.appendChild(sc);
   } else batDau();

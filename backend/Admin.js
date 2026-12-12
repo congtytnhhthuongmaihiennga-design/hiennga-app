@@ -35,7 +35,7 @@ function onEdit(e) {
     else if (ten === TAB.users) xoaDemTaiKhoan();
     else if (ten === TAB.thuongHieu) demXoa('th');
     else if (ten === TAB_CAI_CHUA) CacheService.getScriptCache().remove('cai_chua');
-    else if (ten === TAB_DON) demXoa('giu');
+    else if (ten === TAB_DON || ten === TAB_DX) xoaDemDot();
   } catch (err) { }
 }
 
@@ -95,7 +95,7 @@ function khoiTaoSheetTon() {
 }
 
 function xoaDem() {
-  demXoa('gia'); demXoa('anh2'); demXoa('tonkho'); demXoa('th'); demXoa('giu');
+  demXoa('gia'); demXoa('anh2'); demXoa('tonkho'); demXoa('th'); demXoa('giu'); demXoa('dxcho');
   CacheService.getScriptCache().remove('cai_chua');
   xoaDemTaiKhoan();
 }
@@ -173,10 +173,11 @@ function xoaToanBoDon() {
   try {
     if (shD && nD) shD.deleteRows(2, nD);
     if (shC && nC) shC.deleteRows(2, nC);
+    var shX = layTab(TAB_DX, false); if (shX && shX.getLastRow() > 1) shX.deleteRows(2, shX.getLastRow() - 1);
     var pr = PropertiesService.getScriptProperties(), all = pr.getProperties();
     Object.keys(all).forEach(function (k) { if (/^SO_DON_/.test(k)) pr.deleteProperty(k); }); // mã đơn đánh số lại từ 001
   } finally { lock.releaseLock(); }
-  demXoa('giu');
+  xoaDemDot();
   ghiNhatKy({ user: 'menu Sheet', role: 'admin' }, 'Xóa toàn bộ đơn hàng', '', nD + ' đơn, ' + nC + ' dòng chi tiết');
   ui.alert('Đã xóa ' + nD + ' đơn hàng và ' + nC + ' dòng chi tiết.\nLỡ tay: Tệp → Lịch sử phiên bản → khôi phục bản trước.');
 }
@@ -192,10 +193,11 @@ function xoaHetDonWeb(p, ti) {
   try {
     if (shD && nD) shD.deleteRows(2, nD);
     if (shC && nC) shC.deleteRows(2, nC);
+    var shX = layTab(TAB_DX, false); if (shX && shX.getLastRow() > 1) shX.deleteRows(2, shX.getLastRow() - 1);
     var pr = PropertiesService.getScriptProperties(), all = pr.getProperties();
     Object.keys(all).forEach(function (k) { if (/^SO_DON_/.test(k)) pr.deleteProperty(k); });
   } finally { lock.releaseLock(); }
-  demXoa('giu');
+  xoaDemDot();
   ghiNhatKy(ti, 'Xóa toàn bộ đơn hàng', '', nD + ' đơn, ' + nC + ' dòng chi tiết');
   return { status: 'ok', msg: 'Đã xóa ' + nD + ' đơn hàng và ' + nC + ' dòng chi tiết' };
 }
